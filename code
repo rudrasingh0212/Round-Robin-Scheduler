@@ -35,7 +35,7 @@ int main() {
                     time += tq;
                     remaining[i] -= tq;
 
-                    printf(" Context Switch: P%d paused (Remaining = %d)\n", i + 1, remaining[i]);
+                    printf("⚡ Context Switch: P%d paused (Remaining = %d)\n", i + 1, remaining[i]);
                 } else {
                     printf("Time %d -> %d : P%d executing\n", time, time + remaining[i], i + 1);
 
@@ -44,7 +44,7 @@ int main() {
                     remaining[i] = 0;
                     turnaround[i] = time;
 
-                    printf(" Process P%d completed at time %d\n", i + 1, time);
+                    printf("✅ Process P%d completed at time %d\n", i + 1, time);
                 }
             }
         }
