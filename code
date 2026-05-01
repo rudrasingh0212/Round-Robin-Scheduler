@@ -1,85 +1,70 @@
-from collections import deque
+#include <stdio.h>
 
-class Process:
-    def __init__(self, pid, burst_time):
-        self.pid = pid
-        self.burst_time = burst_time
-        self.remaining_time = burst_time
-        self.waiting_time = 0
-        self.turnaround_time = 0
+#define MAX 100
 
-def round_robin(processes, time_quantum):
-    queue = deque(processes)
-    time = 0
-    gantt_chart = []
+int main() {
+    int n, tq;
+    int burst[MAX], remaining[MAX];
+    int waiting[MAX] = {0}, turnaround[MAX] = {0};
+    int time = 0, done;
+    
+    printf("Enter number of processes: ");
+    scanf("%d", &n);
 
-    print("\n--- Execution Start ---\n")
+    for (int i = 0; i < n; i++) {
+        printf("Enter burst time for Process P%d: ", i + 1);
+        scanf("%d", &burst[i]);
+        remaining[i] = burst[i];
+    }
 
-    while queue:
-        current = queue.popleft()
+    printf("Enter Time Quantum: ");
+    scanf("%d", &tq);
 
-        if current.remaining_time > 0:
-            exec_time = min(time_quantum, current.remaining_time)
+    printf("\n--- Execution Start ---\n\n");
 
-            print(f"Time {time} → {time + exec_time}: Process P{current.pid} executing")
+    do {
+        done = 1;
 
-            gantt_chart.append((current.pid, time, time + exec_time))
+        for (int i = 0; i < n; i++) {
+            if (remaining[i] > 0) {
+                done = 0;
 
-            time += exec_time
-            current.remaining_time -= exec_time
+                if (remaining[i] > tq) {
+                    printf("Time %d -> %d : P%d executing\n", time, time + tq, i + 1);
 
-            # Update waiting time for other processes
-            for p in queue:
-                if p.remaining_time > 0:
-                    p.waiting_time += exec_time
+                    time += tq;
+                    remaining[i] -= tq;
 
-            if current.remaining_time > 0:
-                print(f"⚡ Context Switch: P{current.pid} paused, remaining time = {current.remaining_time}")
-                queue.append(current)
-            else:
-                current.turnaround_time = time
-                print(f" Process P{current.pid} completed at time {time}")
+                    printf(" Context Switch: P%d paused (Remaining = %d)\n", i + 1, remaining[i]);
+                } else {
+                    printf("Time %d -> %d : P%d executing\n", time, time + remaining[i], i + 1);
 
-    print("\n--- Execution End ---\n")
-    return gantt_chart, processes
+                    time += remaining[i];
+                    waiting[i] = time - burst[i];
+                    remaining[i] = 0;
+                    turnaround[i] = time;
 
+                    printf(" Process P%d completed at time %d\n", i + 1, time);
+                }
+            }
+        }
+    } while (!done);
 
-def display_results(processes):
-    print("\nProcess\tBurst\tWaiting\tTurnaround")
-    total_wt = 0
-    total_tat = 0
+    printf("\n--- Execution End ---\n");
 
-    for p in processes:
-        total_wt += p.waiting_time
-        total_tat += p.turnaround_time
-        print(f"P{p.pid}\t{p.burst_time}\t{p.waiting_time}\t{p.turnaround_time}")
+    // Results
+    float total_wt = 0, total_tat = 0;
 
-    print(f"\nAverage Waiting Time: {total_wt / len(processes):.2f}")
-    print(f"Average Turnaround Time: {total_tat / len(processes):.2f}")
+    printf("\nProcess\tBurst\tWaiting\tTurnaround\n");
+    for (int i = 0; i < n; i++) {
+        total_wt += waiting[i];
+        total_tat += turnaround[i];
 
+        printf("P%d\t%d\t%d\t%d\n", i + 1, burst[i], waiting[i], turnaround[i]);
+    }
 
-def display_gantt_chart(gantt_chart):
-    print("\nGantt Chart:")
-    for pid, start, end in gantt_chart:
-        print(f"| P{pid} ", end="")
-    print("|")
+    printf("\nAverage Waiting Time = %.2f", total_wt / n);
+    printf("\nAverage Turnaround Time = %.2f\n", total_tat / n);
 
-    print("0", end="")
-    for _, _, end in gantt_chart:
-        print(f"    {end}", end="")
-    print()
-
-
-n = int(input("Enter number of processes: "))
-processes = []
-
-for i in range(n):
-    bt = int(input(f"Enter burst time for Process P{i+1}: "))
-    processes.append(Process(i+1, bt))
-
-time_quantum = int(input("Enter Time Quantum: "))
-
-gantt_chart, processes = round_robin(processes, time_quantum)
-
-display_gantt_chart(gantt_chart)
-display_results(processes)
+    return 0;
+}
