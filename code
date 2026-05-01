@@ -1,0 +1,85 @@
+from collections import deque
+
+class Process:
+    def __init__(self, pid, burst_time):
+        self.pid = pid
+        self.burst_time = burst_time
+        self.remaining_time = burst_time
+        self.waiting_time = 0
+        self.turnaround_time = 0
+
+def round_robin(processes, time_quantum):
+    queue = deque(processes)
+    time = 0
+    gantt_chart = []
+
+    print("\n--- Execution Start ---\n")
+
+    while queue:
+        current = queue.popleft()
+
+        if current.remaining_time > 0:
+            exec_time = min(time_quantum, current.remaining_time)
+
+            print(f"Time {time} → {time + exec_time}: Process P{current.pid} executing")
+
+            gantt_chart.append((current.pid, time, time + exec_time))
+
+            time += exec_time
+            current.remaining_time -= exec_time
+
+            # Update waiting time for other processes
+            for p in queue:
+                if p.remaining_time > 0:
+                    p.waiting_time += exec_time
+
+            if current.remaining_time > 0:
+                print(f"⚡ Context Switch: P{current.pid} paused, remaining time = {current.remaining_time}")
+                queue.append(current)
+            else:
+                current.turnaround_time = time
+                print(f" Process P{current.pid} completed at time {time}")
+
+    print("\n--- Execution End ---\n")
+    return gantt_chart, processes
+
+
+def display_results(processes):
+    print("\nProcess\tBurst\tWaiting\tTurnaround")
+    total_wt = 0
+    total_tat = 0
+
+    for p in processes:
+        total_wt += p.waiting_time
+        total_tat += p.turnaround_time
+        print(f"P{p.pid}\t{p.burst_time}\t{p.waiting_time}\t{p.turnaround_time}")
+
+    print(f"\nAverage Waiting Time: {total_wt / len(processes):.2f}")
+    print(f"Average Turnaround Time: {total_tat / len(processes):.2f}")
+
+
+def display_gantt_chart(gantt_chart):
+    print("\nGantt Chart:")
+    for pid, start, end in gantt_chart:
+        print(f"| P{pid} ", end="")
+    print("|")
+
+    print("0", end="")
+    for _, _, end in gantt_chart:
+        print(f"    {end}", end="")
+    print()
+
+
+n = int(input("Enter number of processes: "))
+processes = []
+
+for i in range(n):
+    bt = int(input(f"Enter burst time for Process P{i+1}: "))
+    processes.append(Process(i+1, bt))
+
+time_quantum = int(input("Enter Time Quantum: "))
+
+gantt_chart, processes = round_robin(processes, time_quantum)
+
+display_gantt_chart(gantt_chart)
+display_results(processes)
